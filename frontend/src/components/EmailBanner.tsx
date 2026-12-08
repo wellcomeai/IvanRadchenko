@@ -8,12 +8,12 @@ import { authApi } from "@/api/auth";
 import { useAuthConfig } from "@/hooks/useAuthConfig";
 import { useAuthStore } from "@/store/authStore";
 
-/** Напоминание подтвердить email. Без настроенной почты не показывается. */
+/** Напоминание подтвердить email. Показывается, только если включено подтверждение email. */
 export function EmailBanner() {
   const user = useAuthStore((s) => s.user);
   const { data: config } = useAuthConfig();
 
-  if (!user || user.is_email_verified || !config?.email_enabled) return null;
+  if (!user || user.is_email_verified || !config?.email_verification) return null;
 
   async function resend() {
     if (!user) return;

@@ -22,6 +22,8 @@ export interface User {
 export interface AuthConfig {
   /** Почта настроена: регистрация с кодом из письма, работает сброс пароля. */
   email_enabled: boolean;
+  /** Регистрация требует подтверждения email кодом из письма. */
+  email_verification: boolean;
   captcha: "altcha" | null;
 }
 

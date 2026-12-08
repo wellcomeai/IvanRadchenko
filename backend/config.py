@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     smtp_from_email: str = Field(default="noreply@example.com")
     smtp_from_name: str = Field(default="Школа Независимости")
     smtp_use_tls: bool = Field(default=True)
+    # Подтверждение email кодом при регистрации. Выключено: люди сразу попадают
+    # в кабинет, даже когда почта настроена (она тогда нужна только для сброса пароля).
+    email_verification_enabled: bool = Field(default=False)
 
     # === ALTCHA (защита регистрации от ботов, без внешних сервисов) ===
     altcha_enabled: bool = Field(default=True)
@@ -140,6 +143,11 @@ class Settings(BaseSettings):
     def email_enabled(self) -> bool:
         """Почта настроена: включаются подтверждение email и сброс пароля."""
         return bool(self.smtp_user and self.smtp_password)
+
+    @property
+    def email_verification_required(self) -> bool:
+        """Регистрация требует код из письма: почта настроена и проверка включена."""
+        return self.email_enabled and self.email_verification_enabled
 
     @property
     def storage_enabled(self) -> bool:

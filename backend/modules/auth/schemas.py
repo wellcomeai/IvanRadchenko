@@ -75,6 +75,7 @@ class AuthConfig(BaseModel):
     """Что включено на сервере — фронт подстраивает формы под это."""
 
     email_enabled: bool
+    email_verification: bool = False
     captcha: str | None
 
 

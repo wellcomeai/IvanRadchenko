@@ -51,6 +51,7 @@ def _require_email() -> None:
 async def auth_config():
     return AuthConfig(
         email_enabled=settings.email_enabled,
+        email_verification=settings.email_verification_required,
         captcha="altcha" if settings.altcha_enabled else None,
     )
 
@@ -67,8 +68,8 @@ async def register(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     await altcha.verify(db, payload.altcha)
-    # Без почты подтверждать нечем: регистрация завершается сразу.
-    with_code = settings.email_enabled
+    # Без почты или с выключенной проверкой регистрация завершается сразу.
+    with_code = settings.email_verification_required
     user, access, refresh, code = await auth_service.register_user(
         db, payload, with_code=with_code
     )

@@ -38,7 +38,7 @@ async def _verify_key(key: str, key_hash: str) -> bool:
 async def create_key(
     db: AsyncSession, user: User, payload: ApiKeyCreate
 ) -> tuple[ApiKey, str]:
-    if settings.email_enabled and not user.is_email_verified:
+    if settings.email_verification_required and not user.is_email_verified:
         raise HTTPException(
             status_code=403, detail="Confirm email before creating API keys"
         )

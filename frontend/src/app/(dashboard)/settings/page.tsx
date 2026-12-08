@@ -84,7 +84,7 @@ export default function SettingsPage() {
               {user?.is_email_verified ? (
                 <Badge variant="success">подтверждён</Badge>
               ) : (
-                config?.email_enabled && <Badge variant="warning">не подтверждён</Badge>
+                config?.email_verification && <Badge variant="warning">не подтверждён</Badge>
               )}
             </span>
           </div>
