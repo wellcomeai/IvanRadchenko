@@ -33,6 +33,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ModuleSelect, Switch } from "@/components/course/form";
+import { StorageUsage } from "@/components/course/StorageUsage";
 import { adminCourseApi } from "@/api/course";
 import { errorMessage, formatMoney } from "@/lib/utils";
 import type { AdminCourseModule, Lesson } from "@/types";
@@ -115,6 +116,8 @@ export default function AdminCoursePage() {
           </div>
         </div>
       )}
+
+      <StorageUsage storage={storage} />
 
       <PricingCard />
 

@@ -100,10 +100,12 @@ admin_router = APIRouter(
 
 
 @admin_router.get("/storage", response_model=StorageStatus)
-async def storage_status():
+async def storage_status(db: Db):
     return StorageStatus(
         enabled=settings.storage_enabled,
         bucket=settings.s3_bucket or None,
+        used_bytes=await service.storage_used_bytes(db),
+        quota_bytes=settings.storage_quota_bytes,
     )
 
 

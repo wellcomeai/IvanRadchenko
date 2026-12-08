@@ -159,6 +159,10 @@ class ProgramModule(BaseModel):
 class StorageStatus(BaseModel):
     enabled: bool
     bucket: str | None = None
+    # Сколько места занято загруженными файлами и сколько всего в тарифе
+    # (None — объём тарифа не задан в S3_QUOTA_GB).
+    used_bytes: int = 0
+    quota_bytes: int | None = None
 
 
 # ---------- Продажа и доступ ----------

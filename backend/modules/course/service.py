@@ -8,6 +8,8 @@ from typing import Sequence
 from uuid import UUID
 
 from fastapi import HTTPException
+
+from config import settings
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -316,10 +318,37 @@ def _storage_key(lesson_id: UUID, filename: str) -> str:
     return f"lessons/{lesson_id}/{uuid.uuid4().hex}{ext}"
 
 
+async def storage_used_bytes(db: AsyncSession) -> int:
+    """Сколько байт занимают загруженные материалы курса."""
+    total = await db.scalar(
+        select(func.coalesce(func.sum(LessonMaterial.size_bytes), 0)).where(
+            LessonMaterial.is_uploaded.is_(True)
+        )
+    )
+    return int(total or 0)
+
+
+def _gb(n: int) -> str:
+    return f"{n / 10**9:.1f}".replace(".", ",") + " ГБ"
+
+
 async def start_upload(
     db: AsyncSession, lesson_id: UUID, payload: UploadStart
 ) -> UploadTicket:
     storage.ensure_enabled()
+    quota = settings.storage_quota_bytes
+    if quota:
+        used = await storage_used_bytes(db)
+        if used + payload.size_bytes > quota:
+            free = max(0, quota - used)
+            raise HTTPException(
+                status_code=507,
+                detail=(
+                    f"Не хватает места в хранилище: свободно {_gb(free)}, "
+                    f"а файл весит {_gb(payload.size_bytes)}. Увеличьте тариф "
+                    "S3-хранилища в панели Timeweb или удалите ненужные файлы."
+                ),
+            )
     lesson = await _get_lesson(db, lesson_id)
     content_type = payload.content_type or "application/octet-stream"
     if payload.kind == "video" and not content_type.startswith("video/"):

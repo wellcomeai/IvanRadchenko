@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ModuleSelect, Switch } from "@/components/course/form";
 import { adminCourseApi } from "@/api/course";
 import { cn, errorMessage, formatBytes } from "@/lib/utils";
+import { StorageUsage } from "@/components/course/StorageUsage";
 import type { LessonMaterial, MaterialKind } from "@/types";
 
 interface UploadTask {
@@ -78,6 +79,7 @@ export default function AdminLessonPage() {
     qc.invalidateQueries({ queryKey: ["admin-course"] });
     qc.invalidateQueries({ queryKey: ["course-modules"] });
     qc.invalidateQueries({ queryKey: ["lesson", id] });
+    qc.invalidateQueries({ queryKey: ["admin-course-storage"] });
   };
 
   const save = useMutation({
@@ -289,6 +291,8 @@ export default function AdminLessonPage() {
             </Button>
           </div>
         </div>
+
+        <StorageUsage storage={storage} compact />
 
         {storageOff && (
           <p className="mt-4 rounded-xl bg-gold-soft/70 px-4 py-3 text-sm">

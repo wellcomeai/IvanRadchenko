@@ -87,6 +87,8 @@ class Settings(BaseSettings):
     s3_bucket: str = Field(default="")
     s3_access_key: str = Field(default="")
     s3_secret_key: str = Field(default="")
+    # Объём тарифа хранилища в ГБ (как в тарифе Timeweb). 0 — не следим за местом.
+    s3_quota_gb: float = Field(default=0)
 
     # === App ===
     app_name: str = Field(default="Школа Независимости")
@@ -148,6 +150,11 @@ class Settings(BaseSettings):
     def email_verification_required(self) -> bool:
         """Регистрация требует код из письма: почта настроена и проверка включена."""
         return self.email_enabled and self.email_verification_enabled
+
+    @property
+    def storage_quota_bytes(self) -> int | None:
+        """Объём тарифа S3 в байтах или None, если он не задан."""
+        return int(self.s3_quota_gb * 10**9) if self.s3_quota_gb > 0 else None
 
     @property
     def storage_enabled(self) -> bool:

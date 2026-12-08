@@ -211,6 +211,10 @@ export interface ProgramModule {
 export interface StorageStatus {
   enabled: boolean;
   bucket: string | null;
+  /** Занято загруженными файлами, байт. */
+  used_bytes: number;
+  /** Объём тарифа S3 в байтах; null — не задан (S3_QUOTA_GB). */
+  quota_bytes: number | null;
 }
 
 // ---------- Продажа курса ----------
