@@ -29,12 +29,10 @@
 ### Выплаты
 
 - При успешном webhook платежа `process_payment_for_referral` идёт вверх по
-  `users.referred_by_id` (до `REFERRAL_MAX_LEVELS`=5) и на каждого создаёт
-  `ReferralPayout(status=pending, level=N)`:
-  - 1-я линия (пригласил покупателя) — `REFERRAL_COMMISSION_PERCENT` (30%) от оплаты;
-  - каждая следующая — `REFERRAL_UPLINE_PERCENT` (15%) от суммы предыдущей
-    (с 25 800 ₽: 7740 / 1161 / 174,15 / 26,12 / 3,92). Начисления вышестоящим
-    идут **сверх** 1-й линии (до ~35,3% при полной цепочке).
+  `users.referred_by_id` (столько линий, сколько процентов задано) и на каждого создаёт
+  `ReferralPayout(status=pending, level=N)` с процентом линии от суммы оплаты
+  (`REFERRAL_LEVEL_PERCENTS`, по умолчанию 30/10/5/3/2 — всего 50%; с 25 800 ₽:
+  7740 / 2580 / 1290 / 774 / 516). Доли отсутствующих линий остаются у школы.
   - Обновляет `ReferralLink.status → converted`
   - Notification + email рефереру
 
@@ -67,6 +65,5 @@ PATCH /api/v1/admin/referrals/payouts/{id}/approve|mark-paid|reject
 
 ## Конфигурация
 
-- `REFERRAL_COMMISSION_PERCENT` (default 30) — процент 1-й линии от оплаты.
-- `REFERRAL_UPLINE_PERCENT` (default 15) — доля каждой следующей линии от предыдущей.
-- `REFERRAL_MAX_LEVELS` (default 5) — сколько линий получают начисления.
+- `REFERRAL_LEVEL_PERCENTS` (default `30,10,5,3,2`) — проценты от оплаты по линиям;
+  число значений = число линий.

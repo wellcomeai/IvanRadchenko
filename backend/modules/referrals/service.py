@@ -161,14 +161,13 @@ async def list_payouts(
 
 
 def level_rates() -> list[Decimal]:
-    """Доли от суммы оплаты для каждой линии: [0.30, 0.045, 0.00675, ...]."""
-    rates: list[Decimal] = []
-    rate = Decimal(str(settings.referral_commission_percent)) / Decimal(100)
-    upline = Decimal(str(settings.referral_upline_percent)) / Decimal(100)
-    for _ in range(max(0, settings.referral_max_levels)):
-        rates.append(rate)
-        rate *= upline
-    return rates
+    """Доли от суммы оплаты для каждой линии из REFERRAL_LEVEL_PERCENTS:
+    "30,10,5,3,2" → [0.30, 0.10, 0.05, 0.03, 0.02]."""
+    return [
+        Decimal(part.strip().replace(",", ".")) / Decimal(100)
+        for part in settings.referral_level_percents.split(",")
+        if part.strip()
+    ]
 
 
 async def upline_chain(db: AsyncSession, user: User) -> list[uuid.UUID]:
@@ -176,7 +175,8 @@ async def upline_chain(db: AsyncSession, user: User) -> list[uuid.UUID]:
     chain: list[uuid.UUID] = []
     seen = {user.id}
     current = user.referred_by_id
-    while current is not None and len(chain) < settings.referral_max_levels:
+    max_levels = len(level_rates())
+    while current is not None and len(chain) < max_levels:
         if current in seen:  # защита от зацикливания
             break
         seen.add(current)
@@ -190,11 +190,11 @@ async def process_payment_for_referral(
 ) -> list[ReferralPayout]:
     """Вызывается из webhook-а при успешной оплате.
 
-    Многоуровневая программа: пригласивший (1-я линия) получает
-    REFERRAL_COMMISSION_PERCENT от оплаты (30%), его пригласивший —
-    REFERRAL_UPLINE_PERCENT (15%) от этой суммы, и так далее вверх
-    до REFERRAL_MAX_LEVELS (5) линий. Начисления вышестоящим идут сверх
-    1-й линии. Каждое начисление — ReferralPayout(pending).
+    Многоуровневая программа: идём вверх по цепочке приглашений и каждой
+    линии начисляем свой процент от суммы оплаты (REFERRAL_LEVEL_PERCENTS,
+    по умолчанию 30/10/5/3/2 — всего 50%). Если цепочка короче, доли
+    недостающих линий никому не начисляются. Каждое начисление —
+    ReferralPayout(pending).
     """
     payer = await db.get(User, payment.user_id)
     if payer is None or payer.referred_by_id is None:
@@ -234,7 +234,7 @@ async def structure_levels(db: AsyncSession, user: User) -> list[dict]:
     rates = level_rates()
     current = [user.id]
     seen = {user.id}
-    for level in range(1, settings.referral_max_levels + 1):
+    for level in range(1, len(rates) + 1):
         ids = (
             (await db.scalars(select(User.id).where(User.referred_by_id.in_(current)))).all()
             if current

@@ -39,7 +39,7 @@ export default function ReferralsPage() {
         <h1 className="font-display text-[28px] leading-tight sm:text-[32px]">Реферальная программа</h1>
         <p className="mt-2 text-[15px] text-muted-foreground">
           Приглашайте друзей и получайте 30% от их оплат — а также доход с оплат людей,
-          которых пригласили ваши друзья, до 5-й линии.
+          которых пригласили ваши друзья: 10%, 5%, 3% и 2% со 2-й по 5-ю линию.
         </p>
       </div>
 
@@ -185,8 +185,8 @@ export default function ReferralsPage() {
             <li>
               <div className="font-display text-2xl">3</div>
               <div className="mt-1 text-muted-foreground">
-                С каждой оплаты 1-й линии вы получаете 30%, со 2-й — 4,5%, с 3-й — 0,675%,
-                с 4-й — 0,101%, с 5-й — 0,015% от суммы.
+                С каждой оплаты 1-й линии вы получаете 30%, со 2-й — 10%, с 3-й — 5%,
+                с 4-й — 3%, с 5-й — 2% от суммы.
               </div>
             </li>
           </ol>
