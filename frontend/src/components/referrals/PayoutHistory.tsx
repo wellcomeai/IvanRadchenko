@@ -20,6 +20,13 @@ const variantByStatus: Record<
   rejected: "destructive",
 };
 
+export const PAYOUT_STATUS_LABEL: Record<string, string> = {
+  pending: "Начислено",
+  approved: "Одобрено",
+  paid: "Выплачено",
+  rejected: "Отклонено",
+};
+
 export function PayoutHistory() {
   const { data, isLoading } = useQuery({
     queryKey: ["referrals-payouts"],
@@ -47,7 +54,7 @@ export function PayoutHistory() {
           <EmptyState
             icon={Gift}
             title="Выплат пока нет"
-            description="Пригласите друга — получите 20% от его платежа"
+            description="Пригласите друга — получите 30% от его оплаты"
             action={{ label: "Скопировать ссылку", onClick: copyReferralLink }}
           />
         ) : (
@@ -55,6 +62,7 @@ export function PayoutHistory() {
             <thead>
               <tr className="border-b text-left text-xs uppercase text-muted-foreground">
                 <th className="py-2">Дата</th>
+                <th className="py-2">Линия</th>
                 <th className="py-2">Сумма</th>
                 <th className="py-2">Статус</th>
                 <th className="py-2">Выплачено</th>
@@ -64,10 +72,11 @@ export function PayoutHistory() {
               {data.map((p) => (
                 <tr key={p.id} className="border-b last:border-0">
                   <td className="py-3">{formatDateTime(p.created_at)}</td>
+                  <td className="py-3">{p.level}-я</td>
                   <td className="py-3">{formatMoney(p.amount)}</td>
                   <td className="py-3">
                     <Badge variant={variantByStatus[p.status] ?? "default"}>
-                      {p.status}
+                      {PAYOUT_STATUS_LABEL[p.status] ?? p.status}
                     </Badge>
                   </td>
                   <td className="py-3 text-muted-foreground">

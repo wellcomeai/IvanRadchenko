@@ -100,7 +100,12 @@ class Settings(BaseSettings):
 
     # === Бизнес-логика ===
     trial_days: int = Field(default=3)
-    referral_commission_percent: int = Field(default=20)
+    # Многоуровневая программа: 1-я линия получает REFERRAL_COMMISSION_PERCENT
+    # от оплаты, каждая следующая — REFERRAL_UPLINE_PERCENT от суммы предыдущей,
+    # всего REFERRAL_MAX_LEVELS линий. Начисления вышестоящим идут сверх 1-й линии.
+    referral_commission_percent: float = Field(default=30)
+    referral_upline_percent: float = Field(default=15)
+    referral_max_levels: int = Field(default=5)
 
     # === Планы подписки ===
     plan_basic_name: str = Field(default="Basic")

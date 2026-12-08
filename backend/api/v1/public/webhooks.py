@@ -58,18 +58,19 @@ async def robokassa_webhook(
     else:
         await billing_service.activate_paid_subscription(db, payment)
 
-    payout = await ref_service.process_payment_for_referral(db, payment)
+    payouts = await ref_service.process_payment_for_referral(db, payment)
 
-    if payout is not None:
+    if payouts:
         from modules.auth.models import User
 
-        referrer = await db.scalar(select(User).where(User.id == payout.referrer_id))
-        if referrer:
-            bg.add_task(
-                email_service.send_referral_payout_email,
-                referrer.email,
-                str(payout.amount),
-            )
+        for payout in payouts:
+            referrer = await db.scalar(select(User).where(User.id == payout.referrer_id))
+            if referrer:
+                bg.add_task(
+                    email_service.send_referral_payout_email,
+                    referrer.email,
+                    str(payout.amount),
+                )
 
     await db.commit()
     return f"OK{InvId}"

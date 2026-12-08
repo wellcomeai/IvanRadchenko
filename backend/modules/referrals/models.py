@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Numeric, String, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, func
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -99,6 +99,8 @@ class ReferralPayout(Base):
         nullable=False,
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    # Линия: 1 — покупатель приглашён напрямую, 2 — приглашённым приглашённого и т.д.
+    level: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     status: Mapped[ReferralPayoutStatus] = mapped_column(
         Enum(
             ReferralPayoutStatus,

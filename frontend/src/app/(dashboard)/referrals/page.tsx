@@ -17,6 +17,11 @@ import { referralsApi } from "@/api/referrals";
 import { formatDateTime, formatMoney } from "@/lib/utils";
 import { Users } from "lucide-react";
 
+function formatPercent(value: string): string {
+  const n = Number(value);
+  return `${n.toLocaleString("ru-RU", { maximumFractionDigits: 3 })}%`;
+}
+
 export default function ReferralsPage() {
   const { data } = useQuery({
     queryKey: ["referrals-my-code"],
@@ -33,7 +38,8 @@ export default function ReferralsPage() {
       <div>
         <h1 className="font-display text-[28px] leading-tight sm:text-[32px]">Реферальная программа</h1>
         <p className="mt-2 text-[15px] text-muted-foreground">
-          Приглашайте друзей и получайте 20% от их платежей.
+          Приглашайте друзей и получайте 30% от их оплат — а также доход с оплат людей,
+          которых пригласили ваши друзья, до 5-й линии.
         </p>
       </div>
 
@@ -74,6 +80,38 @@ export default function ReferralsPage() {
         </Card>
       </div>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Ваша структура по линиям</CardTitle>
+          <CardDescription>
+            1-я линия — те, кого вы пригласили сами; 2-я — кого пригласили они, и так далее.
+            Процент считается от суммы оплаты.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                <th className="py-2">Линия</th>
+                <th className="py-2">Ваш процент</th>
+                <th className="py-2">Людей</th>
+                <th className="py-2 text-right">Начислено</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data?.stats.levels ?? []).map((l) => (
+                <tr key={l.level} className="border-b last:border-0">
+                  <td className="py-3 font-medium">{l.level}-я линия</td>
+                  <td className="py-3">{formatPercent(l.percent)}</td>
+                  <td className="py-3">{l.people}</td>
+                  <td className="py-3 text-right">{formatMoney(l.earned)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
       <PayoutHistory />
 
       <Card>
@@ -111,7 +149,7 @@ export default function ReferralsPage() {
                         u.status === "converted" ? "success" :
                         u.status === "trial" ? "warning" : "secondary"
                       }>
-                        {u.status}
+                        {u.status === "converted" ? "Оплатил" : "Зарегистрирован"}
                       </Badge>
                     </td>
                     <td className="py-3 text-muted-foreground">
@@ -140,13 +178,15 @@ export default function ReferralsPage() {
             <li>
               <div className="font-display text-2xl">2</div>
               <div className="mt-1 text-muted-foreground">
-                Они регистрируются по вашей ссылке и начинают триал.
+                Они регистрируются по вашей ссылке и становятся вашей 1-й линией. Их приглашённые —
+                вашей 2-й линией, и так до 5-й.
               </div>
             </li>
             <li>
               <div className="font-display text-2xl">3</div>
               <div className="mt-1 text-muted-foreground">
-                Когда они оплачивают подписку, вы получаете 20% от платежа.
+                С каждой оплаты 1-й линии вы получаете 30%, со 2-й — 4,5%, с 3-й — 0,675%,
+                с 4-й — 0,101%, с 5-й — 0,015% от суммы.
               </div>
             </li>
           </ol>

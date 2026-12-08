@@ -112,7 +112,8 @@ async def list_referral_payouts(
     items = await ref_service.admin_list_payouts(
         db, status_filter=status, limit=limit, offset=offset
     )
-    return [AdminReferralPayoutPublic.model_validate(p) for p in items]
+    rows = await ref_service.admin_payout_rows(items, db)
+    return [AdminReferralPayoutPublic.model_validate(r) for r in rows]
 
 
 @router.patch(

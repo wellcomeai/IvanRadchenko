@@ -15,13 +15,14 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { adminApi } from "@/api/admin";
+import { PAYOUT_STATUS_LABEL } from "@/components/referrals/PayoutHistory";
 import { cn, formatDateTime, formatMoney } from "@/lib/utils";
 
 const TABS: { key: string; label: string }[] = [
-  { key: "pending", label: "Pending" },
-  { key: "approved", label: "Approved" },
-  { key: "paid", label: "Paid" },
-  { key: "rejected", label: "Rejected" },
+  { key: "pending", label: "Новые" },
+  { key: "approved", label: "Одобренные" },
+  { key: "paid", label: "Выплаченные" },
+  { key: "rejected", label: "Отклонённые" },
 ];
 
 const PAGE_LIMIT = 20;
@@ -57,6 +58,11 @@ export default function AdminReferralsPage() {
     <>
       <div>
         <h1 className="font-display text-[28px] leading-tight sm:text-[32px]">Реферальные выплаты</h1>
+        <p className="mt-2 text-[15px] text-muted-foreground">
+          Начисления создаются автоматически после каждой оплаты: 1-я линия — 30% от суммы,
+          каждая следующая (до 5-й) — 15% от начисления предыдущей. Деньги переводите сами,
+          затем отметьте начисление выплаченным.
+        </p>
       </div>
 
       <div className="flex gap-2 border-b">
@@ -99,7 +105,9 @@ export default function AdminReferralsPage() {
                 <thead>
                   <tr className="border-b text-left text-xs uppercase text-muted-foreground">
                     <th className="px-6 py-3">Создана</th>
-                    <th className="px-6 py-3">Реферер</th>
+                    <th className="px-6 py-3">Кому</th>
+                    <th className="px-6 py-3">За оплату</th>
+                    <th className="px-6 py-3">Линия</th>
                     <th className="px-6 py-3">Сумма</th>
                     <th className="px-6 py-3">Статус</th>
                     <th className="px-6 py-3">Выплачено</th>
@@ -110,14 +118,16 @@ export default function AdminReferralsPage() {
                   {paged.map((p) => (
                     <tr key={p.id} className="border-b last:border-0">
                       <td className="px-6 py-3">{formatDateTime(p.created_at)}</td>
-                      <td className="px-6 py-3 font-mono text-xs">
-                        {p.referrer_id.slice(0, 8)}...
+                      <td className="px-6 py-3">{p.referrer_email ?? p.referrer_id.slice(0, 8)}</td>
+                      <td className="px-6 py-3 text-muted-foreground">
+                        {p.referred_email ?? p.referred_user_id.slice(0, 8)}
                       </td>
+                      <td className="px-6 py-3">{p.level}-я</td>
                       <td className="px-6 py-3 font-medium">
                         {formatMoney(p.amount)}
                       </td>
                       <td className="px-6 py-3">
-                        <Badge>{p.status}</Badge>
+                        <Badge>{PAYOUT_STATUS_LABEL[p.status] ?? p.status}</Badge>
                       </td>
                       <td className="px-6 py-3 text-muted-foreground">
                         {p.paid_at ? formatDateTime(p.paid_at) : "—"}
@@ -130,14 +140,14 @@ export default function AdminReferralsPage() {
                                 size="sm"
                                 onClick={() => approve.mutate(p.id)}
                               >
-                                Approve
+                                Одобрить
                               </Button>
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={() => reject.mutate(p.id)}
                               >
-                                Reject
+                                Отклонить
                               </Button>
                             </>
                           )}
@@ -146,7 +156,7 @@ export default function AdminReferralsPage() {
                               size="sm"
                               onClick={() => markPaid.mutate(p.id)}
                             >
-                              Mark paid
+                              Выплачено
                             </Button>
                           )}
                         </div>

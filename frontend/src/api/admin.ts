@@ -4,12 +4,15 @@ import type { AdminStats, Payment, User } from "@/types";
 export interface AdminReferralPayout {
   id: string;
   amount: string;
+  level: number;
   status: "pending" | "approved" | "paid" | "rejected";
   paid_at: string | null;
   created_at: string;
   referrer_id: string;
   referred_user_id: string;
   payment_id: string;
+  referrer_email: string | null;
+  referred_email: string | null;
 }
 
 export const adminApi = {

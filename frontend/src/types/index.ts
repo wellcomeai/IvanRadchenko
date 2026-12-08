@@ -86,11 +86,21 @@ export interface Payment {
   title: string;
 }
 
+export interface ReferralLevel {
+  /** Линия: 1 — приглашены лично, 2 — приглашёнными приглашённых и т.д. */
+  level: number;
+  /** Доля от суммы оплаты, %. */
+  percent: string;
+  people: number;
+  earned: string;
+}
+
 export interface ReferralStats {
   total_referred: number;
   converted: number;
   total_earned: string;
   pending_payout: string;
+  levels: ReferralLevel[];
 }
 
 export interface MyReferralCode {
@@ -102,6 +112,7 @@ export interface MyReferralCode {
 export interface ReferralPayout {
   id: UUID;
   amount: string;
+  level: number;
   status: "pending" | "approved" | "paid" | "rejected";
   paid_at: string | null;
   created_at: string;

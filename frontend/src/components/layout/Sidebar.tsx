@@ -10,6 +10,7 @@ import {
   ChevronDown,
   CreditCard,
   GraduationCap,
+  HandCoins,
   LayoutDashboard,
   Settings,
   ShieldCheck,
@@ -27,6 +28,7 @@ const adminNav = [
   { href: "/admin/course", label: "Управление курсом", icon: BookOpenCheck },
   { href: "/admin/students", label: "Ученики и прогресс", icon: GraduationCap },
   { href: "/admin/users", label: "Пользователи", icon: Users },
+  { href: "/admin/referrals", label: "Реферальные выплаты", icon: HandCoins },
   { href: "/admin", label: "Сводка", icon: ShieldCheck, exact: true },
 ];
 
@@ -201,6 +203,13 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
         label="Оплата курса"
         icon={CreditCard}
         active={pathname.startsWith("/billing")}
+        onNavigate={onNavigate}
+      />
+      <NavLink
+        href="/referrals"
+        label="Реферальная программа"
+        icon={HandCoins}
+        active={pathname.startsWith("/referrals")}
         onNavigate={onNavigate}
       />
       <NavLink

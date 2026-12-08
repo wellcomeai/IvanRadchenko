@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import secrets
+import uuid
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Sequence
 
 from fastapi import HTTPException
@@ -73,6 +74,7 @@ async def calculate_stats(db: AsyncSession, user: User) -> ReferralStats:
             converted=0,
             total_earned=Decimal("0"),
             pending_payout=Decimal("0"),
+            levels=await structure_levels(db, user),
         )
 
     total_referred = await db.scalar(
@@ -106,6 +108,7 @@ async def calculate_stats(db: AsyncSession, user: User) -> ReferralStats:
         converted=converted or 0,
         total_earned=Decimal(total_earned or 0),
         pending_payout=Decimal(pending or 0),
+        levels=await structure_levels(db, user),
     )
 
 
@@ -157,17 +160,45 @@ async def list_payouts(
     ).all()
 
 
+def level_rates() -> list[Decimal]:
+    """Доли от суммы оплаты для каждой линии: [0.30, 0.045, 0.00675, ...]."""
+    rates: list[Decimal] = []
+    rate = Decimal(str(settings.referral_commission_percent)) / Decimal(100)
+    upline = Decimal(str(settings.referral_upline_percent)) / Decimal(100)
+    for _ in range(max(0, settings.referral_max_levels)):
+        rates.append(rate)
+        rate *= upline
+    return rates
+
+
+async def upline_chain(db: AsyncSession, user: User) -> list[uuid.UUID]:
+    """Вышестоящие по цепочке приглашений: [пригласивший, его пригласивший, ...]."""
+    chain: list[uuid.UUID] = []
+    seen = {user.id}
+    current = user.referred_by_id
+    while current is not None and len(chain) < settings.referral_max_levels:
+        if current in seen:  # защита от зацикливания
+            break
+        seen.add(current)
+        chain.append(current)
+        current = await db.scalar(select(User.referred_by_id).where(User.id == current))
+    return chain
+
+
 async def process_payment_for_referral(
     db: AsyncSession, payment: Payment
-) -> ReferralPayout | None:
+) -> list[ReferralPayout]:
     """Вызывается из webhook-а при успешной оплате.
 
-    Если у плательщика есть реферер — создаёт ReferralPayout (pending)
-    на 20% (REFERRAL_COMMISSION_PERCENT) от суммы.
+    Многоуровневая программа: пригласивший (1-я линия) получает
+    REFERRAL_COMMISSION_PERCENT от оплаты (30%), его пригласивший —
+    REFERRAL_UPLINE_PERCENT (15%) от этой суммы, и так далее вверх
+    до REFERRAL_MAX_LEVELS (5) линий. Начисления вышестоящим идут сверх
+    1-й линии. Каждое начисление — ReferralPayout(pending).
     """
     payer = await db.get(User, payment.user_id)
     if payer is None or payer.referred_by_id is None:
-        return None
+        return []
 
     # Обновляем статус ReferralLink на converted
     link = await db.scalar(
@@ -176,22 +207,58 @@ async def process_payment_for_referral(
     if link is not None:
         link.status = ReferralLinkStatus.CONVERTED
 
-    commission = (
-        Decimal(payment.amount)
-        * Decimal(settings.referral_commission_percent)
-        / Decimal(100)
-    ).quantize(Decimal("0.01"))
-
-    payout = ReferralPayout(
-        referrer_id=payer.referred_by_id,
-        referred_user_id=payer.id,
-        payment_id=payment.id,
-        amount=commission,
-        status=ReferralPayoutStatus.PENDING,
-    )
-    db.add(payout)
+    chain = await upline_chain(db, payer)
+    amount = Decimal(payment.amount)
+    payouts: list[ReferralPayout] = []
+    for level, (referrer_id, rate) in enumerate(zip(chain, level_rates()), start=1):
+        commission = (amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if commission <= 0:
+            break
+        payout = ReferralPayout(
+            referrer_id=referrer_id,
+            referred_user_id=payer.id,
+            payment_id=payment.id,
+            amount=commission,
+            level=level,
+            status=ReferralPayoutStatus.PENDING,
+        )
+        db.add(payout)
+        payouts.append(payout)
     await db.flush()
-    return payout
+    return payouts
+
+
+async def structure_levels(db: AsyncSession, user: User) -> list[dict]:
+    """Сколько людей на каждой линии под пользователем и сколько с них начислено."""
+    levels: list[dict] = []
+    rates = level_rates()
+    current = [user.id]
+    seen = {user.id}
+    for level in range(1, settings.referral_max_levels + 1):
+        ids = (
+            (await db.scalars(select(User.id).where(User.referred_by_id.in_(current)))).all()
+            if current
+            else []
+        )
+        ids = [i for i in ids if i not in seen]
+        seen.update(ids)
+        earned = await db.scalar(
+            select(func.coalesce(func.sum(ReferralPayout.amount), 0)).where(
+                ReferralPayout.referrer_id == user.id,
+                ReferralPayout.level == level,
+                ReferralPayout.status != ReferralPayoutStatus.REJECTED,
+            )
+        )
+        levels.append(
+            {
+                "level": level,
+                "percent": Decimal(format((rates[level - 1] * 100).normalize(), "f")) if level <= len(rates) else Decimal(0),
+                "people": len(ids),
+                "earned": Decimal(earned or 0),
+            }
+        )
+        current = ids
+    return levels
 
 
 async def admin_list_payouts(
@@ -204,6 +271,32 @@ async def admin_list_payouts(
     if status_filter is not None:
         q = q.where(ReferralPayout.status == status_filter)
     return (await db.scalars(q.limit(limit).offset(offset))).all()
+
+
+async def admin_payout_rows(payouts: Sequence[ReferralPayout], db: AsyncSession) -> list[dict]:
+    """Начисления с email получателя и покупателя — для таблицы в админке."""
+    ids = {p.referrer_id for p in payouts} | {p.referred_user_id for p in payouts}
+    emails = (
+        dict((await db.execute(select(User.id, User.email).where(User.id.in_(ids)))).all())
+        if ids
+        else {}
+    )
+    return [
+        {
+            "id": p.id,
+            "amount": p.amount,
+            "level": p.level,
+            "status": p.status.value,
+            "paid_at": p.paid_at,
+            "created_at": p.created_at,
+            "referrer_id": p.referrer_id,
+            "referred_user_id": p.referred_user_id,
+            "payment_id": p.payment_id,
+            "referrer_email": emails.get(p.referrer_id),
+            "referred_email": emails.get(p.referred_user_id),
+        }
+        for p in payouts
+    ]
 
 
 async def admin_set_payout_status(

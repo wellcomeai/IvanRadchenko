@@ -2,7 +2,7 @@
 
 ## Назначение
 
-Реферальная программа: коды, ссылки, выплаты (20% от платежа).
+Многоуровневая реферальная программа (5 линий): коды, ссылки, начисления.
 
 ## Файлы
 
@@ -15,7 +15,7 @@
 
 - **ReferralCode** (1:1 с User): уникальный код, активен/неактивен
 - **ReferralLink**: code → referred_user, статус (registered/trial/converted)
-- **ReferralPayout**: payment_id, amount (20%), status
+- **ReferralPayout**: payment_id, amount, level (линия 1–5), status
   (pending/approved/paid/rejected)
 
 ## Бизнес-логика
@@ -28,8 +28,13 @@
 
 ### Выплаты
 
-- При успешном webhook платежа `process_payment_for_referral`:
-  - Создаёт `ReferralPayout(status=pending, amount=20% от payment.amount)`
+- При успешном webhook платежа `process_payment_for_referral` идёт вверх по
+  `users.referred_by_id` (до `REFERRAL_MAX_LEVELS`=5) и на каждого создаёт
+  `ReferralPayout(status=pending, level=N)`:
+  - 1-я линия (пригласил покупателя) — `REFERRAL_COMMISSION_PERCENT` (30%) от оплаты;
+  - каждая следующая — `REFERRAL_UPLINE_PERCENT` (15%) от суммы предыдущей
+    (с 25 800 ₽: 7740 / 1161 / 174,15 / 26,12 / 3,92). Начисления вышестоящим
+    идут **сверх** 1-й линии (до ~35,3% при полной цепочке).
   - Обновляет `ReferralLink.status → converted`
   - Notification + email рефереру
 
@@ -57,12 +62,11 @@ PATCH /api/v1/admin/referrals/payouts/{id}/approve|mark-paid|reject
 
 ## Как расширить
 
-- **Двухуровневая реферальная программа**: добавить `level` в ReferralPayout,
-  при платеже создавать payout не только прямому рефереру, но и его рефереру
-  (например 5%).
 - **Промо-баланс**: новая таблица `user_balance` где зачисляются выплаты,
   и эндпоинт вывода.
 
 ## Конфигурация
 
-- `REFERRAL_COMMISSION_PERCENT` (default 20) — процент комиссии.
+- `REFERRAL_COMMISSION_PERCENT` (default 30) — процент 1-й линии от оплаты.
+- `REFERRAL_UPLINE_PERCENT` (default 15) — доля каждой следующей линии от предыдущей.
+- `REFERRAL_MAX_LEVELS` (default 5) — сколько линий получают начисления.
