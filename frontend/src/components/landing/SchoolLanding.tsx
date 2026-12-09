@@ -49,7 +49,7 @@ function PrimaryCta({ className = "" }: { className?: string }) {
   const loggedIn = useHasSession();
   return (
     <Link href={loggedIn ? "/dashboard" : "/register"} className={"lx-btn lx-btn-ink " + className}>
-      {loggedIn ? "Перейти к урокам" : "Начать обучение бесплатно"}
+      {loggedIn ? "Перейти к урокам" : "Начать обучение"}
       <ArrowRight size={18} />
     </Link>
   );
