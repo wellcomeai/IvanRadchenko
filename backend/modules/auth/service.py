@@ -50,7 +50,7 @@ async def register_user(
 
     db.add(UserProfile(user_id=user.id, first_name=payload.first_name, last_name=payload.last_name))
     # Пробного периода нет: доступ к курсу — по оплате (modules/course/access.py),
-    # первый урок бесплатный.
+    # все уроки — после оплаты.
 
     code: str | None = None
     if with_code:

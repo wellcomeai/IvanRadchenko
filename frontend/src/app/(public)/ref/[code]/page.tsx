@@ -28,7 +28,7 @@ export default function ReferralLandingPage() {
           Вас пригласили в Школу Независимости
         </h1>
         <p className="mt-3 text-muted-foreground">
-          Зарегистрируйтесь по коду <span className="font-mono font-medium">{code}</span> и получите 3 дня бесплатного триала.
+          Зарегистрируйтесь по коду <span className="font-mono font-medium">{code}</span> чтобы начать обучение.
         </p>
 
         <div className="mt-8 grid gap-3 sm:grid-cols-2">

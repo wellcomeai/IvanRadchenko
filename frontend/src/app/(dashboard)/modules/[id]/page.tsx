@@ -77,7 +77,6 @@ export default function ModulePage() {
               <div className="font-medium">Модуль не оплачен</div>
               <div className="text-sm text-muted-foreground">
                 Откройте этот модуль за {formatMoney(mod.price)} или весь курс сразу.
-                {mod.lessons.some((l) => l.is_free) && " Первый урок можно посмотреть бесплатно."}
               </div>
             </div>
           </div>

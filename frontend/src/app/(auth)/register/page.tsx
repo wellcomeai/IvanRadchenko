@@ -93,7 +93,7 @@ export default function RegisterPage() {
   return (
     <AuthCard
       title="Создать аккаунт"
-      description="3 дня бесплатно, без привязки карты."
+      description="Создайте аккаунт за минуту."
       footer={
         <>
           Уже есть аккаунт?{" "}

@@ -4,7 +4,8 @@
 - Купить можно весь курс (CourseSettings.full_price) или модуль (CourseModule.price).
   Доступ действует CourseSettings.access_days дней (по умолчанию год).
 - Модули покупаются по порядку: модуль N — только если раньше был доступ к N-1.
-- Первый опубликованный урок первого модуля бесплатный.
+- Бесплатных уроков нет: все уроки — после оплаты. Первый урок можно сделать
+  бесплатным настройкой COURSE_FREE_FIRST_LESSON=true.
 - Уроки открываются по одному: следующий — после «Урок пройден» на предыдущем,
   в том числе через границу модулей (модуль 2 начинается после всего модуля 1).
 - Админ видит всё без ограничений и может выдать доступ вручную.
@@ -164,7 +165,7 @@ def _compute(
         for lesson in lessons:
             state.ordered.append((m, lesson))
     published = [(m, l) for m, l in state.ordered if l.is_published]
-    if published:
+    if published and settings.course_free_first_lesson:
         state.free_lesson_id = published[0][1].id
 
     all_prev_done = True
